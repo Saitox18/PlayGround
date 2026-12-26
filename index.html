@@ -1,32 +1,146 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
-<title>ASHLINE — Wasteland</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#14160f" />
+<title>ASHLINE — El Yermo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Black+Ops+One&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <div id="game">
-  <canvas id="canvas"></canvas>
+  <canvas id="scene"></canvas>
   <div id="vignette"></div>
-  <header class="topbar">
-    <div class="brand"><span class="brandmark">A</span><div><b>ASHLINE</b><small>THE WASTELAND</small></div></div>
-    <div class="stats"><div class="stat"><span>LV</span><b id="level">07</b></div><div class="stat wide"><span>HP</span><div class="bar"><i id="hpbar"></i></div><b id="hp">94</b></div><div class="stat"><span>AP</span><b id="ap">68</b></div><div class="stat bottle"><span>RAD</span><b id="rad">12</b></div></div>
-  </header>
-  <div id="location"><small>SECTOR 04</small><b>RUSTWOOD OUTPOST</b></div>
-  <div id="quest"><span>ACTIVE QUEST</span><b id="questname">A Light in the Dust</b><small id="questtext">Reach the radio tower</small></div>
-  <div id="interact"></div>
-  <div id="toast"></div>
-  <nav class="dock">
-    <button data-panel="map"><kbd>M</kbd><span class="ico">◫</span><b>MAP</b></button>
-    <button data-panel="build"><kbd>B</kbd><span class="ico">⌂</span><b>BUILD</b></button>
-    <button data-panel="weapon"><kbd>W</kbd><span class="ico">⌁</span><b>WEAPON</b></button>
-    <button data-panel="crew"><kbd>C</kbd><span class="ico">♟</span><b>CREW</b></button>
-  </nav>
-  <aside id="panel"><button id="close">×</button><div id="panelcontent"></div></aside>
-  <div id="mobile"><div class="stick"><i id="stick"></i></div><div class="actions"><button id="act">E</button><button id="fire">◎</button></div></div>
-  <div id="crosshair"></div>
+  <div id="grain"></div>
+  <div id="damageFlash"></div>
+
+  <div id="hud" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brandmark">A</span>
+        <div><b>ASHLINE</b><small>EL YERMO · 04</small></div>
+      </div>
+      <div class="compass-wrap">
+        <div id="compass"><div id="compassTicks"></div><i class="compass-center"></i><div id="compassTarget" class="compass-target"><span>◆</span></div></div>
+        <div id="location"><small id="locSector">SECTOR 04</small><b id="locName">PUESTO RUSTWOOD</b></div>
+      </div>
+      <div id="quest">
+        <span class="quest-label">MISIÓN ACTIVA</span>
+        <b id="questName">Una luz en el polvo</b>
+        <p id="questText">Llega al Repetidor 04 y enciende el transmisor.</p>
+        <div class="quest-progress"><i id="questStep1" class="on"></i><i id="questStep2"></i><i id="questStep3"></i></div>
+      </div>
+    </header>
+
+    <div id="reticle">
+      <i class="r top"></i><i class="r right"></i><i class="r bottom"></i><i class="r left"></i><i class="dot"></i>
+      <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="prompt"><kbd>E</kbd><span id="promptText"></span></div>
+    <div id="dialogue"><b id="dialogueName">MARA</b><p id="dialogueText"></p></div>
+    <div id="toast"><i></i><span id="toastText"></span></div>
+    <div id="dmgNums"></div>
+
+    <section id="vitals" aria-label="Estado del personaje">
+      <div class="vital hp"><span class="vlabel">SALUD</span><div class="vbar"><i id="hpBar"></i></div><b id="hpNum">100</b></div>
+      <div class="vital ap"><span class="vlabel">AP</span><div class="vbar"><i id="apBar"></i></div><b id="apNum">100</b></div>
+      <div class="vital rad"><span class="vlabel">RAD</span><div class="vbar"><i id="radBar"></i></div><b id="radNum">12</b></div>
+      <div class="vital-foot">
+        <button id="medBtn" type="button" title="Usar botiquín (H)"><kbd>H</kbd><span>BOTIQUÍN</span><b id="medNum">×1</b></button>
+        <div class="scrap"><i></i><b id="scrapNum">16</b><span>CHATARRA</span></div>
+      </div>
+    </section>
+
+    <section id="weaponHud" aria-label="Arma equipada">
+      <div id="weaponSlots"></div>
+      <div class="weapon-main">
+        <div class="weapon-id"><span id="weaponName">RIFLE OXIDADO</span><small id="weaponMods">SIN MODIFICACIONES</small></div>
+        <div class="ammo"><b id="ammoMag">24</b><span>/</span><em id="ammoReserve">72</em></div>
+      </div>
+      <div id="reloadTip" class="hidden"><kbd>R</kbd> RECARGAR</div>
+      <div id="weaponHint"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> CAMBIAR ARMA</div>
+    </section>
+
+    <div id="buildHint" class="hidden">
+      <b>MODO CONSTRUCCIÓN</b><span id="buildHintText"></span><small><kbd>CLIC</kbd> o <kbd>E</kbd> colocar · <kbd>Q</kbd> cancelar</small>
+    </div>
+
+    <nav class="dock" id="dock" aria-label="Menús">
+      <button type="button" data-panel="map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><kbd>M</kbd><b>MAPA</b></button>
+      <button type="button" data-panel="build"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-2.4 2.4-6-6z"/><path d="M11.6 7.8L4 15.4V20h4.6l7.6-7.6"/><path d="M15 15l4 4"/></svg><kbd>B</kbd><b>CONSTRUIR</b></button>
+      <button type="button" data-panel="weapons"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg><kbd>T</kbd><b>ARMAS</b></button>
+      <button type="button" data-panel="crew"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.2"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M14.5 14c3 0 5 1.8 5 5"/></svg><kbd>C</kbd><b>EQUIPO</b></button>
+    </nav>
+    <button id="muteBtn" type="button" title="Silenciar sonido">♪</button>
+  </div>
+
+  <div id="mobile" aria-hidden="true">
+    <div id="joystick"><i id="joyKnob"></i><span>MOVER</span></div>
+    <div id="lookHint">ARRASTRA PARA MIRAR</div>
+    <div id="mobileBtns">
+      <button id="btnFire" class="mbtn fire" type="button">◎</button>
+      <button id="btnUse" class="mbtn use" type="button">E</button>
+      <button id="btnJump" class="mbtn jump" type="button">↑</button>
+      <button id="btnReload" class="mbtn reload" type="button">R</button>
+    </div>
+  </div>
+
+  <aside id="panel" aria-hidden="true">
+    <button id="panelClose" type="button" aria-label="Cerrar panel">×</button>
+    <div id="panelContent"></div>
+  </aside>
+  <div id="scrim"></div>
+
+  <section id="menu">
+    <div class="menu-inner">
+      <div class="menu-kicker"><i></i> SUPERVIVENCIA · MUNDO ABIERTO · PRIMERA PERSONA</div>
+      <h1 class="logo">ASH<span>LINE</span></h1>
+      <div class="logo-sub">EL YERMO RECUERDA TU NOMBRE</div>
+      <p class="lede">Despierta en el Puesto Rustwood. Enciende el <b>Repetidor 04</b>, levanta tu asentamiento pieza a pieza, modifica tus armas y descubre quién sigue a tu lado cuando cae la ceniza.</p>
+      <div class="feature-chips"><span>MUNDO ABIERTO</span><span>CONSTRUCCIÓN</span><span>ARMAS MODIFICABLES</span><span>ROMANCE</span><span>MASCOTA</span></div>
+      <div class="menu-cta">
+        <button id="startBtn" type="button"><span>ENTRAR AL YERMO</span><i>→</i></button>
+        <small id="menuHint">Haz clic para empezar · el ratón se bloqueará</small>
+      </div>
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd><span>Moverse</span></div>
+        <div><kbd>RATÓN</kbd><span>Mirar / disparar</span></div>
+        <div><kbd>E</kbd><span>Interactuar</span></div>
+        <div><kbd>M · B · T · C</kbd><span>Mapa · Construir · Armas · Equipo</span></div>
+        <div><kbd>SHIFT</kbd><span>Esprintar</span></div>
+        <div><kbd>ESPACIO</kbd><span>Saltar</span></div>
+        <div><kbd>R</kbd><span>Recargar</span></div>
+        <div><kbd>H</kbd><span>Botiquín</span></div>
+      </div>
+    </div>
+    <div class="menu-foot"><span>SECTOR 04 — RUSTWOOD</span><span>ASHLINE v1.0 · THREE.JS</span></div>
+  </section>
+
+  <section id="pause" class="overlay hidden">
+    <div class="pause-card">
+      <span class="kicker">SEÑAL INTERRUMPIDA</span>
+      <h2>PAUSA</h2>
+      <p>El yermo espera. Tómate un respiro.</p>
+      <button id="resumeBtn" type="button">REANUDAR <i>→</i></button>
+      <div class="pause-controls">
+        <span><kbd>WASD</kbd> mover</span><span><kbd>Ratón</kbd> apuntar</span><span><kbd>Shift</kbd> esprintar</span><span><kbd>E</kbd> interactuar</span><span><kbd>M B T C</kbd> menús</span><span><kbd>Esc</kbd> pausa</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="death" class="overlay hidden">
+    <div class="pause-card death">
+      <span class="kicker">SEÑAL PERDIDA</span>
+      <h2>HAS CAÍDO</h2>
+      <p>El polvo cubre tus huellas… por ahora.</p>
+      <button id="respawnBtn" type="button">REAPARECER EN EL PUESTO <i>→</i></button>
+    </div>
+  </section>
 </div>
-<script src="game.js"></script>
+</div>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>
